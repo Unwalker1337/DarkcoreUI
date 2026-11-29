@@ -1024,20 +1024,11 @@ function Darkcore:CreateWindow(config: {
                     Size = UDim2.new(1, 0, 0, 20),
                     BackgroundTransparency = 1,
                 }, {
-                    Create("Frame", {
-                        Name = "Tag",
-                        Size = UDim2.new(0, 3, 0, 12),
-                        Position = UDim2.new(0, 0, 0.5, 0),
-                        AnchorPoint = Vector2.new(0, 0.5),
-                        BackgroundColor3 = Darkcore.Theme.Accent,
-                    }, {
-                        Create("UICorner", { CornerRadius = UDim.new(0, 2) })
-                    }),
                     Create("TextLabel", {
                         Name = "Title",
                         Text = secName,
-                        Size = UDim2.new(1, -12, 1, 0),
-                        Position = UDim2.new(0, 10, 0, 0),
+                        Size = UDim2.new(1, 0, 1, 0),
+                        Position = UDim2.new(0, 0, 0, 0),
                         BackgroundTransparency = 1,
                         Font = Darkcore.Theme.FontBold,
                         TextColor3 = Darkcore.Theme.Text,
@@ -1437,7 +1428,7 @@ function Darkcore:CreateWindow(config: {
                 local dropFrame = Create("Frame", {
                     Name = "Dropdown_" .. dropName,
                     Parent = elementsContainer,
-                    Size = UDim2.new(1, 0, 0, 52),
+                    Size = UDim2.new(1, 0, 0, 56),
                     BackgroundColor3 = Darkcore.Theme.Element,
                     ClipsDescendants = false,
                 }, {
@@ -1446,12 +1437,14 @@ function Darkcore:CreateWindow(config: {
                     Create("UIPadding", {
                         PaddingLeft = UDim.new(0, 10),
                         PaddingRight = UDim.new(0, 10),
-                        PaddingTop = UDim.new(0, 6),
+                        PaddingTop = UDim.new(0, 7),
+                        PaddingBottom = UDim.new(0, 7),
                     }),
                     Create("TextLabel", {
                         Name = "Label",
                         Text = dropName,
                         Size = UDim2.new(1, 0, 0, 16),
+                        Position = UDim2.new(0, 0, 0, 0),
                         BackgroundTransparency = 1,
                         Font = Darkcore.Theme.FontRegular,
                         TextColor3 = Darkcore.Theme.Text,
@@ -1462,7 +1455,7 @@ function Darkcore:CreateWindow(config: {
                     Create("TextButton", {
                         Name = "Selector",
                         Size = UDim2.new(1, 0, 0, 24),
-                        Position = UDim2.new(0, 0, 0, 22),
+                        Position = UDim2.new(0, 0, 0, 20),
                         BackgroundColor3 = Darkcore.Theme.Sidebar,
                         Text = "",
                         AutoButtonColor = false,
@@ -1476,23 +1469,24 @@ function Darkcore:CreateWindow(config: {
                         Create("TextLabel", {
                             Name = "SelectedText",
                             Text = "",
-                            Size = UDim2.new(1, -20, 1, 0),
+                            Size = UDim2.new(1, -22, 1, 0),
+                            Position = UDim2.new(0, 0, 0, 0),
                             BackgroundTransparency = 1,
                             Font = Darkcore.Theme.FontRegular,
-                            TextColor3 = Darkcore.Theme.TextMuted,
+                            TextColor3 = Darkcore.Theme.Text,
                             TextSize = 11,
                             TextXAlignment = Enum.TextXAlignment.Left,
+                            TextYAlignment = Enum.TextYAlignment.Center,
                             TextTruncate = Enum.TextTruncate.AtEnd,
                         }),
-                        Create("TextLabel", {
+                        Create("ImageLabel", {
                             Name = "Chevron",
-                            Text = "▼",
-                            Size = UDim2.new(0, 14, 1, 0),
-                            Position = UDim2.new(1, -14, 0, 0),
+                            Size = UDim2.new(0, 14, 0, 14),
+                            Position = UDim2.new(1, -14, 0.5, 0),
+                            AnchorPoint = Vector2.new(0, 0.5),
                             BackgroundTransparency = 1,
-                            Font = Darkcore.Theme.FontBold,
-                            TextColor3 = Darkcore.Theme.TextDark,
-                            TextSize = 9,
+                            Image = Darkcore:GetIcon("chevron-down"),
+                            ImageColor3 = Darkcore.Theme.TextMuted,
                         })
                     })
                 })
@@ -1609,26 +1603,27 @@ function Darkcore:CreateWindow(config: {
                                 updateSelectionDisplay()
                                 isOpen = false
                                 listFrame.Visible = false
-                                chevron.Text = "▼"
+                                Tween(chevron, 0.15, { Rotation = 0, ImageColor3 = Darkcore.Theme.TextMuted })
                                 pcall(callback, selected)
                             end
                         end)
                     end
                 end
 
-                local function toggleOpen()
+                                local function toggleOpen()
                     isOpen = not isOpen
                     if isOpen then
                         local absPos = selector.AbsolutePosition
                         local absSize = selector.AbsoluteSize
-                        listFrame.Position = UDim2.new(0, absPos.X, 0, absPos.Y + absSize.Y + 4)
-                        listFrame.Size = UDim2.new(0, absSize.X, 0, math.min(#options * 28 + 8, 160))
+                        local guiPos = gui.AbsolutePosition
+                        listFrame.Position = UDim2.new(0, absPos.X - guiPos.X, 0, absPos.Y - guiPos.Y + absSize.Y + 4)
+                        listFrame.Size = UDim2.new(0, absSize.X, 0, math.min(#options * 26 + 8, 160))
                         listFrame.Visible = true
-                        chevron.Text = "▲"
+                        Tween(chevron, 0.15, { Rotation = 180, ImageColor3 = Darkcore.Theme.Text })
                         refreshOptions(options)
                     else
                         listFrame.Visible = false
-                        chevron.Text = "▼"
+                        Tween(chevron, 0.15, { Rotation = 0, ImageColor3 = Darkcore.Theme.TextMuted })
                     end
                 end
 
