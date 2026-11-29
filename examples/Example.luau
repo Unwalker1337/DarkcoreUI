@@ -3,7 +3,7 @@
     Execute this script in your Luau executor (Wave, Synapse, Solara, Boarware, etc.)
 ]=]
 
-local Darkcore = loadstring(game:HttpGet("https://raw.githubusercontent.com/Unwalker1337/DarkcoreUI/main/src/Darkcore.luau"))()
+local Darkcore = loadstring(game:HttpGet("https://raw.githubusercontent.com/Unwalker1337/DarkcoreUI/main/src/Darkcore.luau?v=" .. tostring(tick())))()
 
 -- 1. Initialize Window
 local Window = Darkcore:CreateWindow({

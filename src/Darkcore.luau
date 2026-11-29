@@ -1403,7 +1403,7 @@ function Darkcore:CreateWindow(config: {
                         Position = UDim2.new(1, -50, 0, 0),
                         BackgroundTransparency = 1,
                         Font = Darkcore.Theme.FontBold,
-                        TextColor3 = Darkcore.Theme.Accent,
+                        TextColor3 = Color3.fromRGB(0, 235, 255),
                         TextSize = 12,
                         TextXAlignment = Enum.TextXAlignment.Right,
                     }),
@@ -1424,8 +1424,9 @@ function Darkcore:CreateWindow(config: {
                             Create("UIGradient", {
                                 Name = "FillGradient",
                                 Color = ColorSequence.new({
-                                    ColorSequenceKeypoint.new(0, Darkcore.Theme.Accent),
-                                    ColorSequenceKeypoint.new(1, Darkcore.Theme.AccentGlow),
+                                    ColorSequenceKeypoint.new(0.00, Color3.fromRGB(115, 60, 255)),  -- Deep Electric Purple
+                                    ColorSequenceKeypoint.new(0.45, Color3.fromRGB(180, 75, 255)),  -- Vibrant Magenta/Violet
+                                    ColorSequenceKeypoint.new(1.00, Color3.fromRGB(0, 235, 255)),   -- Glowing Neon Cyan
                                 }),
                             }),
                             Create("Frame", {
@@ -1437,8 +1438,8 @@ function Darkcore:CreateWindow(config: {
                             }, {
                                 Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
                                 Create("UIStroke", {
-                                    Color = Darkcore.Theme.AccentGlow,
-                                    Thickness = 1.2,
+                                    Color = Color3.fromRGB(0, 235, 255),
+                                    Thickness = 1.4,
                                 })
                             })
                         })
