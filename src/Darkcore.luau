@@ -131,6 +131,59 @@ local function Tween(instance: Instance, duration: number, properties: {[string]
     return tw
 end
 
+-- Marquee Ping-Pong Animation for Overflowing Text
+function Darkcore:MakeMarquee(label: TextLabel, container: GuiObject, speed: number?)
+    speed = speed or 30
+    label.TextTruncate = Enum.TextTruncate.None
+    label.AutomaticSize = Enum.AutomaticSize.X
+    label.Size = UDim2.new(0, 0, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    container.ClipsDescendants = true
+
+    local animThread = nil
+    local function evaluate()
+        if animThread then
+            task.cancel(animThread)
+            animThread = nil
+        end
+
+        task.defer(function()
+            if not label.Parent or not container.Parent then return end
+            task.wait(0.08)
+            local textW = label.TextBounds.X
+            local contW = container.AbsoluteSize.X
+            local overflow = textW - contW
+
+            if overflow > 4 then
+                animThread = task.spawn(function()
+                    while label.Parent and container.Parent do
+                        label.Position = UDim2.new(0, 0, 0, 0)
+                        task.wait(1.5)
+                        local dur = math.max(0.8, overflow / speed)
+                        local tw1 = TweenService:Create(label, TweenInfo.new(dur, Enum.EasingStyle.Linear), {
+                            Position = UDim2.new(0, -overflow - 6, 0, 0)
+                        })
+                        tw1:Play()
+                        tw1.Completed:Wait()
+                        task.wait(1.2)
+                        local tw2 = TweenService:Create(label, TweenInfo.new(dur, Enum.EasingStyle.Linear), {
+                            Position = UDim2.new(0, 0, 0, 0)
+                        })
+                        tw2:Play()
+                        tw2.Completed:Wait()
+                    end
+                end)
+            else
+                label.Position = UDim2.new(0, 0, 0, 0)
+            end
+        end)
+    end
+
+    label:GetPropertyChangedSignal("Text"):Connect(evaluate)
+    container:GetPropertyChangedSignal("AbsoluteSize"):Connect(evaluate)
+    task.delay(0.2, evaluate)
+end
+
 -- Connect Signal Helper with Automatic Garbage Tracking
 function Darkcore:Connect(signal: RBXScriptSignal, callback: (...any) -> ()): RBXScriptConnection
     local conn = signal:Connect(callback)
@@ -1089,32 +1142,54 @@ function Darkcore:CreateWindow(config: {
                         PaddingLeft = UDim.new(0, 10),
                         PaddingRight = UDim.new(0, 10),
                     }),
-                    Create("TextLabel", {
-                        Name = "Label",
-                        Text = btnName,
-                        Size = UDim2.new(1, -20, 0, desc and 20 or 32),
+                    Create("Frame", {
+                        Name = "LabelContainer",
+                        Size = UDim2.new(1, 0, 0, desc and 20 or 32),
                         Position = UDim2.new(0, 0, 0, desc and 4 or 0),
                         BackgroundTransparency = 1,
-                        Font = Darkcore.Theme.FontRegular,
-                        TextColor3 = Darkcore.Theme.Text,
-                        TextSize = 12,
-                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ClipsDescendants = true,
+                    }, {
+                        Create("TextLabel", {
+                            Name = "Label",
+                            Text = btnName,
+                            Size = UDim2.new(0, 0, 1, 0),
+                            AutomaticSize = Enum.AutomaticSize.X,
+                            BackgroundTransparency = 1,
+                            Font = Darkcore.Theme.FontRegular,
+                            TextColor3 = Darkcore.Theme.Text,
+                            TextSize = 12,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                        })
                     })
                 })
 
+                local btnLabelCont = btnFrame:FindFirstChild("LabelContainer")
+                if btnLabelCont and btnLabelCont:FindFirstChild("Label") then
+                    Darkcore:MakeMarquee(btnLabelCont.Label, btnLabelCont)
+                end
+
                 if desc then
-                    Create("TextLabel", {
-                        Name = "Desc",
+                    local descCont = Create("Frame", {
+                        Name = "DescContainer",
                         Parent = btnFrame,
-                        Text = desc,
-                        Size = UDim2.new(1, -20, 0, 14),
+                        Size = UDim2.new(1, 0, 0, 14),
                         Position = UDim2.new(0, 0, 0, 22),
                         BackgroundTransparency = 1,
-                        Font = Darkcore.Theme.FontRegular,
-                        TextColor3 = Darkcore.Theme.TextDark,
-                        TextSize = 10,
-                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ClipsDescendants = true,
+                    }, {
+                        Create("TextLabel", {
+                            Name = "Desc",
+                            Text = desc,
+                            Size = UDim2.new(0, 0, 1, 0),
+                            AutomaticSize = Enum.AutomaticSize.X,
+                            BackgroundTransparency = 1,
+                            Font = Darkcore.Theme.FontRegular,
+                            TextColor3 = Darkcore.Theme.TextDark,
+                            TextSize = 10,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                        })
                     })
+                    Darkcore:MakeMarquee(descCont.Desc, descCont)
                 end
 
                 btnFrame.MouseEnter:Connect(function()
@@ -1136,7 +1211,7 @@ function Darkcore:CreateWindow(config: {
                 return {
                     Frame = btnFrame,
                     SetText = function(_, newText: string)
-                        btnFrame.Label.Text = newText
+                        if btnFrame:FindFirstChild("LabelContainer") and btnFrame.LabelContainer:FindFirstChild("Label") then btnFrame.LabelContainer.Label.Text = newText end
                     end,
                 }
             end
@@ -1167,15 +1242,24 @@ function Darkcore:CreateWindow(config: {
                         PaddingLeft = UDim.new(0, 10),
                         PaddingRight = UDim.new(0, 10),
                     }),
-                    Create("TextLabel", {
-                        Name = "Label",
-                        Text = toggleName,
+                    Create("Frame", {
+                        Name = "LabelContainer",
                         Size = UDim2.new(1, -50, 1, 0),
+                        Position = UDim2.new(0, 0, 0, 0),
                         BackgroundTransparency = 1,
-                        Font = Darkcore.Theme.FontRegular,
-                        TextColor3 = Darkcore.Theme.Text,
-                        TextSize = 12,
-                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ClipsDescendants = true,
+                    }, {
+                        Create("TextLabel", {
+                            Name = "Label",
+                            Text = toggleName,
+                            Size = UDim2.new(0, 0, 1, 0),
+                            AutomaticSize = Enum.AutomaticSize.X,
+                            BackgroundTransparency = 1,
+                            Font = Darkcore.Theme.FontRegular,
+                            TextColor3 = Darkcore.Theme.Text,
+                            TextSize = 12,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                        })
                     }),
                     -- Switch Container
                     Create("Frame", {
@@ -1205,6 +1289,11 @@ function Darkcore:CreateWindow(config: {
                     })
                 })
 
+                local labelContainer = toggleFrame:FindFirstChild("LabelContainer")
+                local labelObj = labelContainer and labelContainer:FindFirstChild("Label")
+                if labelObj and labelContainer then
+                    Darkcore:MakeMarquee(labelObj, labelContainer)
+                end
                 local sw = toggleFrame:FindFirstChild("Switch")
                 local knob = sw:FindFirstChild("Knob")
                 local click = toggleFrame:FindFirstChild("ClickArea")
@@ -1288,15 +1377,24 @@ function Darkcore:CreateWindow(config: {
                         PaddingRight = UDim.new(0, 10),
                         PaddingTop = UDim.new(0, 6),
                     }),
-                    Create("TextLabel", {
-                        Name = "Label",
-                        Text = sliderName,
+                    Create("Frame", {
+                        Name = "LabelContainer",
                         Size = UDim2.new(1, -60, 0, 16),
+                        Position = UDim2.new(0, 0, 0, 0),
                         BackgroundTransparency = 1,
-                        Font = Darkcore.Theme.FontRegular,
-                        TextColor3 = Darkcore.Theme.Text,
-                        TextSize = 12,
-                        TextXAlignment = Enum.TextXAlignment.Left,
+                        ClipsDescendants = true,
+                    }, {
+                        Create("TextLabel", {
+                            Name = "Label",
+                            Text = sliderName,
+                            Size = UDim2.new(0, 0, 1, 0),
+                            AutomaticSize = Enum.AutomaticSize.X,
+                            BackgroundTransparency = 1,
+                            Font = Darkcore.Theme.FontRegular,
+                            TextColor3 = Darkcore.Theme.Text,
+                            TextSize = 12,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                        })
                     }),
                     Create("TextLabel", {
                         Name = "ValueLabel",
@@ -1347,6 +1445,10 @@ function Darkcore:CreateWindow(config: {
                     })
                 })
 
+                local sliderLabelCont = sliderFrame:FindFirstChild("LabelContainer")
+                if sliderLabelCont and sliderLabelCont:FindFirstChild("Label") then
+                    Darkcore:MakeMarquee(sliderLabelCont.Label, sliderLabelCont)
+                end
                 local track = sliderFrame:FindFirstChild("Track")
                 local fill = track:FindFirstChild("Fill")
                 local valLabel = sliderFrame:FindFirstChild("ValueLabel")
@@ -1656,6 +1758,9 @@ function Darkcore:CreateWindow(config: {
 
                 updateSelectionDisplay()
                 refreshOptions(options)
+                if selector and selectedText then
+                    Darkcore:MakeMarquee(selectedText, selector)
+                end
 
                 local item = {
                     Type = "Dropdown",
