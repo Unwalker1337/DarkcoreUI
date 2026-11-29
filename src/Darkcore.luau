@@ -237,7 +237,7 @@ function Darkcore:InitNotifications()
     self.ToastContainer = toastContainer
 end
 
-function Darkcore:Notify(options: {Title: string, Content: string, Duration: number?, Type: string?})
+function Darkcore:Notify(options: {Title: string, Content: string, Duration: number?, Type: string?, Icon: string?})
     self:InitNotifications()
 
     local title = options.Title or "Notification"
@@ -246,13 +246,18 @@ function Darkcore:Notify(options: {Title: string, Content: string, Duration: num
     local notifyType = options.Type or "Info"
 
     local typeColor = self.Theme.Accent
+    local defaultIcon = "info"
     if notifyType == "Success" then
         typeColor = self.Theme.Success
+        defaultIcon = "check"
     elseif notifyType == "Warning" then
         typeColor = self.Theme.Warning
+        defaultIcon = "alert-triangle"
     elseif notifyType == "Error" then
         typeColor = self.Theme.Error
+        defaultIcon = "x"
     end
+    local iconAsset = self:GetIcon(options.Icon or defaultIcon)
 
     local toast = Create("Frame", {
         Name = "Toast",
@@ -275,30 +280,31 @@ function Darkcore:Notify(options: {Title: string, Content: string, Duration: num
             PaddingTop = UDim.new(0, 12),
             PaddingBottom = UDim.new(0, 12),
         }),
-        Create("Frame", {
-            Name = "AccentBar",
-            Size = UDim2.new(0, 3, 1, -12),
-            Position = UDim2.new(0, -6, 0, 6),
-            BackgroundColor3 = typeColor,
-        }, {
-            Create("UICorner", { CornerRadius = UDim.new(0, 2) })
+        Create("ImageLabel", {
+            Name = "TypeIcon",
+            Size = UDim2.new(0, 18, 0, 18),
+            Position = UDim2.new(0, 0, 0, 0),
+            BackgroundTransparency = 1,
+            Image = iconAsset,
+            ImageColor3 = typeColor,
         }),
         Create("TextLabel", {
             Name = "TitleLabel",
             Text = title,
-            Size = UDim2.new(1, -20, 0, 18),
-            Position = UDim2.new(0, 6, 0, 0),
+            Size = UDim2.new(1, -26, 0, 18),
+            Position = UDim2.new(0, 26, 0, 0),
             BackgroundTransparency = 1,
             TextColor3 = self.Theme.Text,
             Font = self.Theme.FontBold,
             TextSize = 14,
             TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Center,
         }),
         Create("TextLabel", {
             Name = "ContentLabel",
             Text = content,
-            Size = UDim2.new(1, -6, 0, 0),
-            Position = UDim2.new(0, 6, 0, 22),
+            Size = UDim2.new(1, -26, 0, 0),
+            Position = UDim2.new(0, 26, 0, 22),
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
             TextColor3 = self.Theme.TextMuted,
@@ -334,6 +340,8 @@ function Darkcore:Notify(options: {Title: string, Content: string, Duration: num
             for _, child in ipairs(toast:GetDescendants()) do
                 if child:IsA("TextLabel") then
                     Tween(child, 0.2, { TextTransparency = 1 })
+                elseif child:IsA("ImageLabel") then
+                    Tween(child, 0.2, { ImageTransparency = 1 })
                 elseif child:IsA("UIStroke") then
                     Tween(child, 0.2, { Transparency = 1 })
                 elseif child:IsA("Frame") then
