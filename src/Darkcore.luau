@@ -50,7 +50,7 @@ local Darkcore = {
         Border = Color3.fromRGB(42, 47, 60),
         BorderLight = Color3.fromRGB(60, 68, 86),
         Accent = Color3.fromRGB(108, 92, 239),
-        AccentGlow = Color3.fromRGB(135, 120, 248),
+        AccentGlow = Color3.fromRGB(168, 145, 255),
         Text = Color3.fromRGB(242, 244, 250),
         TextMuted = Color3.fromRGB(138, 144, 160),
         TextDark = Color3.fromRGB(85, 90, 105),
@@ -1320,9 +1320,16 @@ function Darkcore:CreateWindow(config: {
                         Create("Frame", {
                             Name = "Fill",
                             Size = UDim2.new(0, 0, 1, 0),
-                            BackgroundColor3 = Darkcore.Theme.Accent,
+                            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
                         }, {
                             Create("UICorner", { CornerRadius = UDim.new(0, 3) }),
+                            Create("UIGradient", {
+                                Name = "FillGradient",
+                                Color = ColorSequence.new({
+                                    ColorSequenceKeypoint.new(0, Darkcore.Theme.Accent),
+                                    ColorSequenceKeypoint.new(1, Darkcore.Theme.AccentGlow),
+                                }),
+                            }),
                             Create("Frame", {
                                 Name = "Thumb",
                                 Size = UDim2.new(0, 12, 0, 12),
@@ -1330,7 +1337,11 @@ function Darkcore:CreateWindow(config: {
                                 AnchorPoint = Vector2.new(0.5, 0.5),
                                 BackgroundColor3 = Color3.fromRGB(255, 255, 255),
                             }, {
-                                Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+                                Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+                                Create("UIStroke", {
+                                    Color = Darkcore.Theme.AccentGlow,
+                                    Thickness = 1.2,
+                                })
                             })
                         })
                     })
