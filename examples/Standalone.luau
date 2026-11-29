@@ -1,6 +1,6 @@
 --[=[
     Darkcore UI - Self-Contained Standalone Executable
-    Zero external HTTP dependencies - Embedded library engine with Lucide icons & 2D HSV Colorpicker
+    Zero external HTTP dependencies - Embedded library engine with Lucide icons, 2D HSV Colorpicker & Animations
 ]=]
 
 local Darkcore = (function()
@@ -1609,33 +1609,45 @@ function Darkcore:CreateWindow(config: {
                             else
                                 selected = opt
                                 updateSelectionDisplay()
-                                isOpen = false
-                                listFrame.Visible = false
-                                Tween(chevron, 0.15, { Rotation = 0, ImageColor3 = Darkcore.Theme.TextMuted })
+                                setDropdownOpen(false)
                                 pcall(callback, selected)
                             end
                         end)
                     end
                 end
 
-                                local function toggleOpen()
-                    isOpen = not isOpen
+                                local animTween = nil
+                local function setDropdownOpen(open: boolean)
+                    isOpen = open
+                    local absPos = selector.AbsolutePosition
+                    local absSize = selector.AbsoluteSize
+                    local guiPos = gui.AbsolutePosition
+                    local targetHeight = math.min(#options * 26 + 8, 160)
+
+                    if animTween then animTween:Cancel() end
+
                     if isOpen then
-                        local absPos = selector.AbsolutePosition
-                        local absSize = selector.AbsoluteSize
-                        local guiPos = gui.AbsolutePosition
                         listFrame.Position = UDim2.new(0, absPos.X - guiPos.X, 0, absPos.Y - guiPos.Y + absSize.Y + 4)
-                        listFrame.Size = UDim2.new(0, absSize.X, 0, math.min(#options * 26 + 8, 160))
+                        listFrame.Size = UDim2.new(0, absSize.X, 0, 0)
+                        listFrame.ClipsDescendants = true
                         listFrame.Visible = true
-                        Tween(chevron, 0.15, { Rotation = 180, ImageColor3 = Darkcore.Theme.Text })
+                        Tween(chevron, 0.2, { Rotation = 180, ImageColor3 = Darkcore.Theme.Text })
                         refreshOptions(options)
+                        animTween = Tween(listFrame, 0.22, { Size = UDim2.new(0, absSize.X, 0, targetHeight) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
                     else
-                        listFrame.Visible = false
-                        Tween(chevron, 0.15, { Rotation = 0, ImageColor3 = Darkcore.Theme.TextMuted })
+                        Tween(chevron, 0.16, { Rotation = 0, ImageColor3 = Darkcore.Theme.TextMuted })
+                        animTween = Tween(listFrame, 0.16, { Size = UDim2.new(0, absSize.X, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                        animTween.Completed:Connect(function()
+                            if not isOpen then
+                                listFrame.Visible = false
+                            end
+                        end)
                     end
                 end
 
-                selector.MouseButton1Click:Connect(toggleOpen)
+                selector.MouseButton1Click:Connect(function()
+                    setDropdownOpen(not isOpen)
+                end)
 
                 updateSelectionDisplay()
                 refreshOptions(options)
@@ -2060,17 +2072,43 @@ function Darkcore:CreateWindow(config: {
                 end)
 
                 local isOpen = false
-                swatch.MouseButton1Click:Connect(function()
-                    isOpen = not isOpen
+                local popupTween = nil
+                local function setPickerOpen(open: boolean)
+                    isOpen = open
+                    local absPos = swatch.AbsolutePosition
+                    local guiPos = gui.AbsolutePosition
+                    local targetX = absPos.X - guiPos.X - 196 + swatch.AbsoluteSize.X
+                    local targetY = absPos.Y - guiPos.Y + swatch.AbsoluteSize.Y + 6
+
+                    if popupTween then popupTween:Cancel() end
+
                     if isOpen then
-                        local absPos = swatch.AbsolutePosition
-                        local guiPos = gui.AbsolutePosition
-                        pickerPopup.Position = UDim2.new(0, absPos.X - guiPos.X - 196 + swatch.AbsoluteSize.X, 0, absPos.Y - guiPos.Y + swatch.AbsoluteSize.Y + 6)
+                        pickerPopup.Position = UDim2.new(0, targetX, 0, targetY - 6)
+                        pickerPopup.Size = UDim2.new(0, 196, 0, 0)
+                        pickerPopup.ClipsDescendants = true
                         pickerPopup.Visible = true
                         updateColor(h, s, v)
+
+                        popupTween = Tween(pickerPopup, 0.22, {
+                            Position = UDim2.new(0, targetX, 0, targetY),
+                            Size = UDim2.new(0, 196, 0, 172)
+                        }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
                     else
-                        pickerPopup.Visible = false
+                        popupTween = Tween(pickerPopup, 0.16, {
+                            Position = UDim2.new(0, targetX, 0, targetY - 6),
+                            Size = UDim2.new(0, 196, 0, 0)
+                        }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+                        popupTween.Completed:Connect(function()
+                            if not isOpen then
+                                pickerPopup.Visible = false
+                            end
+                        end)
                     end
+                end
+
+                swatch.MouseButton1Click:Connect(function()
+                    setPickerOpen(not isOpen)
                 end)
 
                 Darkcore.Flags[flag] = curColor
