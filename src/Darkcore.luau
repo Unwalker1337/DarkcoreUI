@@ -1780,9 +1780,11 @@ function Darkcore:CreateWindow(config: {
                 Callback: (Color3) -> (),
             }): any
                 local colName = colorConfig.Name or "ColorPicker"
-                local curColor = colorConfig.Default or Color3.fromRGB(255, 255, 255)
+                local curColor = colorConfig.Default or Color3.fromRGB(108, 92, 239)
                 local flag = colorConfig.Flag or colName
                 local callback = colorConfig.Callback or function() end
+
+                local h, s, v = Color3.toHSV(curColor)
 
                 local colFrame = Create("Frame", {
                     Name = "ColorPicker_" .. colName,
@@ -1806,7 +1808,7 @@ function Darkcore:CreateWindow(config: {
                         TextSize = 12,
                         TextXAlignment = Enum.TextXAlignment.Left,
                     }),
-                    -- Color Preview Swatch
+                    -- Color Preview Swatch Button
                     Create("TextButton", {
                         Name = "Swatch",
                         Size = UDim2.new(0, 26, 0, 18),
@@ -1823,13 +1825,14 @@ function Darkcore:CreateWindow(config: {
 
                 local swatch = colFrame:FindFirstChild("Swatch")
 
-                -- Popup Color Picker Menu
+                -- Popup Color Picker Menu (2D HSV Canvas & Hue Slider)
                 local pickerPopup = Create("Frame", {
                     Name = "PickerPopup_" .. colName,
                     Parent = Window.Overlay,
-                    Size = UDim2.new(0, 160, 0, 120),
+                    Size = UDim2.new(0, 196, 0, 172),
                     BackgroundColor3 = Darkcore.Theme.Container,
                     Visible = false,
+                    ClipsDescendants = false,
                 }, {
                     Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
                     Create("UIStroke", { Color = Darkcore.Theme.Border, Thickness = 1.2 }),
@@ -1839,61 +1842,226 @@ function Darkcore:CreateWindow(config: {
                         PaddingTop = UDim.new(0, 8),
                         PaddingBottom = UDim.new(0, 8),
                     }),
-                    -- Quick Color Presets
+                    -- 1. Saturation / Value 2D Canvas Box
                     Create("Frame", {
-                        Name = "PresetList",
-                        Size = UDim2.new(1, 0, 1, 0),
+                        Name = "SatValBox",
+                        Size = UDim2.new(1, 0, 0, 96),
+                        Position = UDim2.new(0, 0, 0, 0),
+                        BackgroundColor3 = Color3.fromHSV(h, 1, 1),
+                        BorderSizePixel = 0,
+                        ClipsDescendants = true,
+                    }, {
+                        Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+                        -- White to Transparent Horizontal Gradient
+                        Create("Frame", {
+                            Name = "SatOverlay",
+                            Size = UDim2.new(1, 0, 1, 0),
+                            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                            BorderSizePixel = 0,
+                        }, {
+                            Create("UIGradient", {
+                                Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+                                Transparency = NumberSequence.new({
+                                    NumberSequenceKeypoint.new(0, 0),
+                                    NumberSequenceKeypoint.new(1, 1),
+                                }),
+                                Rotation = 0,
+                            })
+                        }),
+                        -- Transparent to Black Vertical Gradient
+                        Create("Frame", {
+                            Name = "ValOverlay",
+                            Size = UDim2.new(1, 0, 1, 0),
+                            BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+                            BorderSizePixel = 0,
+                        }, {
+                            Create("UIGradient", {
+                                Color = ColorSequence.new(Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0)),
+                                Transparency = NumberSequence.new({
+                                    NumberSequenceKeypoint.new(0, 1),
+                                    NumberSequenceKeypoint.new(1, 0),
+                                }),
+                                Rotation = 90,
+                            })
+                        }),
+                        -- Cursor Thumb
+                        Create("Frame", {
+                            Name = "Cursor",
+                            Size = UDim2.new(0, 8, 0, 8),
+                            AnchorPoint = Vector2.new(0.5, 0.5),
+                            Position = UDim2.new(s, 0, 1 - v, 0),
+                            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                        }, {
+                            Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+                            Create("UIStroke", { Color = Color3.fromRGB(0, 0, 0), Thickness = 1.2 })
+                        })
+                    }),
+                    -- 2. Hue Slider Bar
+                    Create("Frame", {
+                        Name = "HueBar",
+                        Size = UDim2.new(1, 0, 0, 12),
+                        Position = UDim2.new(0, 0, 0, 104),
+                        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                        BorderSizePixel = 0,
+                    }, {
+                        Create("UICorner", { CornerRadius = UDim.new(0, 3) }),
+                        Create("UIStroke", { Color = Darkcore.Theme.Border, Thickness = 1 }),
+                        Create("UIGradient", {
+                            Color = ColorSequence.new({
+                                ColorSequenceKeypoint.new(0.00, Color3.fromHSV(0.00, 1, 1)),
+                                ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17, 1, 1)),
+                                ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33, 1, 1)),
+                                ColorSequenceKeypoint.new(0.50, Color3.fromHSV(0.50, 1, 1)),
+                                ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67, 1, 1)),
+                                ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83, 1, 1)),
+                                ColorSequenceKeypoint.new(1.00, Color3.fromHSV(1.00, 1, 1)),
+                            })
+                        }),
+                        -- Hue Cursor Thumb
+                        Create("Frame", {
+                            Name = "HueCursor",
+                            Size = UDim2.new(0, 6, 1, 2),
+                            AnchorPoint = Vector2.new(0.5, 0.5),
+                            Position = UDim2.new(h, 0, 0.5, 0),
+                            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                        }, {
+                            Create("UICorner", { CornerRadius = UDim.new(0, 2) }),
+                            Create("UIStroke", { Color = Color3.fromRGB(0, 0, 0), Thickness = 1 })
+                        })
+                    }),
+                    -- 3. Bottom Row: Color Preview & Hex Input
+                    Create("Frame", {
+                        Name = "BottomRow",
+                        Size = UDim2.new(1, 0, 0, 22),
+                        Position = UDim2.new(0, 0, 0, 124),
                         BackgroundTransparency = 1,
                     }, {
-                        Create("UIGridLayout", {
-                            CellSize = UDim2.new(0, 28, 0, 28),
-                            CellPadding = UDim2.new(0, 8, 0, 8),
+                        Create("Frame", {
+                            Name = "Preview",
+                            Size = UDim2.new(0, 22, 0, 22),
+                            BackgroundColor3 = curColor,
+                        }, {
+                            Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+                            Create("UIStroke", { Color = Darkcore.Theme.Border, Thickness = 1 })
+                        }),
+                        Create("TextBox", {
+                            Name = "HexInput",
+                            Size = UDim2.new(1, -30, 0, 22),
+                            Position = UDim2.new(0, 30, 0, 0),
+                            BackgroundColor3 = Darkcore.Theme.Sidebar,
+                            Text = "#" .. curColor:ToHex():upper(),
+                            TextColor3 = Darkcore.Theme.Text,
+                            Font = Darkcore.Theme.FontMono,
+                            TextSize = 11,
+                            ClearTextOnFocus = false,
+                        }, {
+                            Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
+                            Create("UIStroke", { Color = Darkcore.Theme.Border, Thickness = 1 }),
+                            Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
                         })
                     })
                 })
 
-                local presetGrid = pickerPopup:FindFirstChild("PresetList")
-                local presets = {
-                    Color3.fromRGB(108, 92, 239),  -- Violet
-                    Color3.fromRGB(0, 190, 255),   -- Cyan
-                    Color3.fromRGB(66, 211, 146),  -- Emerald
-                    Color3.fromRGB(255, 184, 76),  -- Amber
-                    Color3.fromRGB(255, 95, 95),   -- Coral
-                    Color3.fromRGB(255, 75, 150),  -- Magenta
-                    Color3.fromRGB(255, 255, 255), -- Pure White
-                    Color3.fromRGB(120, 130, 145), -- Slate
-                }
+                local satValBox = pickerPopup:FindFirstChild("SatValBox")
+                local satValCursor = satValBox:FindFirstChild("Cursor")
+                local hueBar = pickerPopup:FindFirstChild("HueBar")
+                local hueCursor = hueBar:FindFirstChild("HueCursor")
+                local bottomRow = pickerPopup:FindFirstChild("BottomRow")
+                local previewBox = bottomRow:FindFirstChild("Preview")
+                local hexInput = bottomRow:FindFirstChild("HexInput")
 
-                local function applyColor(c: Color3)
-                    curColor = c
+                local function updateColor(newH: number, newS: number, newV: number, fromHex: boolean?)
+                    h = math.clamp(newH, 0, 1)
+                    s = math.clamp(newS, 0, 1)
+                    v = math.clamp(newV, 0, 1)
+
+                    curColor = Color3.fromHSV(h, s, v)
+
+                    satValBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+                    satValCursor.Position = UDim2.new(s, 0, 1 - v, 0)
+                    hueCursor.Position = UDim2.new(h, 0, 0.5, 0)
+
                     swatch.BackgroundColor3 = curColor
+                    previewBox.BackgroundColor3 = curColor
+
+                    if not fromHex then
+                        hexInput.Text = "#" .. curColor:ToHex():upper()
+                    end
+
                     Darkcore.Flags[flag] = curColor
                     pcall(callback, curColor)
                 end
 
-                for _, pCol in ipairs(presets) do
-                    local pBtn = Create("TextButton", {
-                        Parent = presetGrid,
-                        BackgroundColor3 = pCol,
-                        Text = "",
-                        AutoButtonColor = false,
-                    }, {
-                        Create("UICorner", { CornerRadius = UDim.new(0, 4) }),
-                        Create("UIStroke", { Color = Darkcore.Theme.Border, Thickness = 1 })
-                    })
-                    pBtn.MouseButton1Click:Connect(function()
-                        applyColor(pCol)
-                        pickerPopup.Visible = false
+                local draggingSatVal = false
+                local draggingHue = false
+
+                satValBox.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        draggingSatVal = true
+                        local absPos = satValBox.AbsolutePosition
+                        local absSize = satValBox.AbsoluteSize
+                        local newS = math.clamp((input.Position.X - absPos.X) / absSize.X, 0, 1)
+                        local newV = 1 - math.clamp((input.Position.Y - absPos.Y) / absSize.Y, 0, 1)
+                        updateColor(h, newS, newV)
+                    end
+                end)
+
+                hueBar.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        draggingHue = true
+                        local absPos = hueBar.AbsolutePosition
+                        local absSize = hueBar.AbsoluteSize
+                        local newH = math.clamp((input.Position.X - absPos.X) / absSize.X, 0, 1)
+                        updateColor(newH, s, v)
+                    end
+                end)
+
+                Darkcore:Connect(UserInputService.InputChanged, function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                        if draggingSatVal then
+                            local absPos = satValBox.AbsolutePosition
+                            local absSize = satValBox.AbsoluteSize
+                            local newS = math.clamp((input.Position.X - absPos.X) / absSize.X, 0, 1)
+                            local newV = 1 - math.clamp((input.Position.Y - absPos.Y) / absSize.Y, 0, 1)
+                            updateColor(h, newS, newV)
+                        elseif draggingHue then
+                            local absPos = hueBar.AbsolutePosition
+                            local absSize = hueBar.AbsoluteSize
+                            local newH = math.clamp((input.Position.X - absPos.X) / absSize.X, 0, 1)
+                            updateColor(newH, s, v)
+                        end
+                    end
+                end)
+
+                Darkcore:Connect(UserInputService.InputEnded, function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        draggingSatVal = false
+                        draggingHue = false
+                    end
+                end)
+
+                hexInput.FocusLost:Connect(function()
+                    local clean = hexInput.Text:gsub("#", "")
+                    local success, parsed = pcall(function()
+                        return Color3.fromHex(clean)
                     end)
-                end
+                    if success and parsed then
+                        local newH, newS, newV = Color3.toHSV(parsed)
+                        updateColor(newH, newS, newV, true)
+                    else
+                        hexInput.Text = "#" .. curColor:ToHex():upper()
+                    end
+                end)
 
                 local isOpen = false
                 swatch.MouseButton1Click:Connect(function()
                     isOpen = not isOpen
                     if isOpen then
                         local absPos = swatch.AbsolutePosition
-                        pickerPopup.Position = UDim2.new(0, absPos.X - 160 + swatch.AbsoluteSize.X, 0, absPos.Y + swatch.AbsoluteSize.Y + 6)
+                        local guiPos = gui.AbsolutePosition
+                        pickerPopup.Position = UDim2.new(0, absPos.X - guiPos.X - 196 + swatch.AbsoluteSize.X, 0, absPos.Y - guiPos.Y + swatch.AbsoluteSize.Y + 6)
                         pickerPopup.Visible = true
+                        updateColor(h, s, v)
                     else
                         pickerPopup.Visible = false
                     end
@@ -1904,7 +2072,8 @@ function Darkcore:CreateWindow(config: {
                     Type = "ColorPicker",
                     Frame = colFrame,
                     Set = function(_, col: Color3)
-                        applyColor(col)
+                        local newH, newS, newV = Color3.toHSV(col)
+                        updateColor(newH, newS, newV)
                     end,
                     Get = function() return curColor end,
                 }
