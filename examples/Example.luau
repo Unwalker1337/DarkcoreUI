@@ -27,7 +27,7 @@ Darkcore:Notify({
 -- =========================================================================
 -- TAB 1: COMBAT
 -- =========================================================================
-local CombatTab = Window:CreateTab({ Name = "Combat" })
+local CombatTab = Window:CreateTab({ Name = "Combat", Icon = "crosshair" })
 
 -- Left Column: Aimbot
 local AimbotSection = CombatTab:CreateSection({ Name = "Aimbot Settings", Side = "Left" })
@@ -132,7 +132,7 @@ TriggerSection:CreateToggle({
 -- =========================================================================
 -- TAB 2: VISUALS
 -- =========================================================================
-local VisualsTab = Window:CreateTab({ Name = "Visuals" })
+local VisualsTab = Window:CreateTab({ Name = "Visuals", Icon = "eye" })
 
 local EspSection = VisualsTab:CreateSection({ Name = "Player ESP", Side = "Left" })
 
@@ -224,7 +224,7 @@ WorldSection:CreateButton({
 -- =========================================================================
 -- TAB 3: MOVEMENT
 -- =========================================================================
-local MoveTab = Window:CreateTab({ Name = "Movement" })
+local MoveTab = Window:CreateTab({ Name = "Movement", Icon = "wind" })
 
 local SpeedSection = MoveTab:CreateSection({ Name = "Speed & Jump", Side = "Left" })
 
@@ -307,7 +307,7 @@ FlySection:CreateButton({
 -- =========================================================================
 -- TAB 4: SETTINGS & CONFIGS
 -- =========================================================================
-local SettingsTab = Window:CreateTab({ Name = "Settings" })
+local SettingsTab = Window:CreateTab({ Name = "Settings", Icon = "sliders" })
 
 local InfoSection = SettingsTab:CreateSection({ Name = "System Information", Side = "Left" })
 

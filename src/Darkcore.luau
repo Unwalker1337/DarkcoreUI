@@ -66,7 +66,58 @@ local Darkcore = {
     KeybindList = nil,
     NotificationsGui = nil,
     ToastContainer = nil,
+
+    Lucide = {
+        ["crosshair"] = "rbxassetid://7733765307",
+        ["target"] = "rbxassetid://7734068321",
+        ["sword"] = "rbxassetid://10734975486",
+        ["swords"] = "rbxassetid://10734975486",
+        ["shield"] = "rbxassetid://10734951847",
+        ["shield-alert"] = "rbxassetid://10734950309",
+        ["skull"] = "rbxassetid://10734962068",
+        ["flame"] = "rbxassetid://7733789088",
+        ["zap"] = "rbxassetid://7743878496",
+        ["eye"] = "rbxassetid://7733774602",
+        ["eye-off"] = "rbxassetid://7733774495",
+        ["sun"] = "rbxassetid://7743875879",
+        ["moon"] = "rbxassetid://7733993147",
+        ["sparkles"] = "rbxassetid://7734064506",
+        ["palette"] = "rbxassetid://7734020822",
+        ["wind"] = "rbxassetid://10747382750",
+        ["move"] = "rbxassetid://7733993369",
+        ["activity"] = "rbxassetid://7733658504",
+        ["settings"] = "rbxassetid://7734053495",
+        ["sliders"] = "rbxassetid://10734963400",
+        ["terminal"] = "rbxassetid://10734981850",
+        ["code"] = "rbxassetid://7733749837",
+        ["cpu"] = "rbxassetid://7733765045",
+        ["folder"] = "rbxassetid://7733799901",
+        ["save"] = "rbxassetid://7734052335",
+        ["box"] = "rbxassetid://7733674079",
+        ["home"] = "rbxassetid://7733960981",
+        ["user"] = "rbxassetid://7743876054",
+        ["users"] = "rbxassetid://7743876054",
+        ["bell"] = "rbxassetid://7733658504",
+        ["info"] = "rbxassetid://7733964719",
+        ["check"] = "rbxassetid://7733715400",
+        ["x"] = "rbxassetid://7743878857",
+        ["alert-triangle"] = "rbxassetid://7733658271",
+        ["chevron-down"] = "rbxassetid://7733717447",
+        ["chevron-up"] = "rbxassetid://7733717651",
+        ["key"] = "rbxassetid://7733965118",
+        ["mouse-pointer"] = "rbxassetid://7733993211",
+        ["lock"] = "rbxassetid://7733970878",
+    },
 }
+
+
+function Darkcore:GetIcon(icon: string?): string
+    if not icon or icon == "" then return "" end
+    if icon:find("^rbxassetid://") then return icon end
+    if tonumber(icon) then return "rbxassetid://" .. icon end
+    local key = icon:lower():gsub("_", "-")
+    return self.Lucide[key] or self.Lucide["box"] or ""
+end
 
 -- Tween Helper
 local function Tween(instance: Instance, duration: number, properties: {[string]: any}, style: Enum.EasingStyle?, direction: Enum.EasingDirection?): Tween
@@ -779,7 +830,8 @@ function Darkcore:CreateWindow(config: {
     -- Tab Builder
     function Window:CreateTab(tabConfig: {Name: string, Icon: string?}): any
         local tabName = tabConfig.Name or "Tab"
-        local icon = tabConfig.Icon or ""
+        local iconAsset = Darkcore:GetIcon(tabConfig.Icon)
+        local hasIcon = iconAsset ~= ""
 
         -- Tab Button in Sidebar
         local tabButton = Create("TextButton", {
@@ -795,22 +847,22 @@ function Darkcore:CreateWindow(config: {
                 PaddingLeft = UDim.new(0, 10),
                 PaddingRight = UDim.new(0, 10),
             }),
-            -- Active Indicator Pill
-            Create("Frame", {
-                Name = "Indicator",
-                Size = UDim2.new(0, 3, 0, 0),
-                Position = UDim2.new(0, -6, 0.5, 0),
+            -- Lucide Icon
+            Create("ImageLabel", {
+                Name = "Icon",
+                Size = UDim2.new(0, 18, 0, 18),
+                Position = UDim2.new(0, 0, 0.5, 0),
                 AnchorPoint = Vector2.new(0, 0.5),
-                BackgroundColor3 = Darkcore.Theme.Accent,
-                Visible = false,
-            }, {
-                Create("UICorner", { CornerRadius = UDim.new(0, 2) })
+                BackgroundTransparency = 1,
+                Image = iconAsset,
+                ImageColor3 = Darkcore.Theme.TextMuted,
+                Visible = hasIcon,
             }),
             Create("TextLabel", {
                 Name = "Title",
                 Text = tabName,
-                Size = UDim2.new(1, -10, 1, 0),
-                Position = UDim2.new(0, 8, 0, 0),
+                Size = UDim2.new(1, hasIcon and -28 or 0, 1, 0),
+                Position = UDim2.new(0, hasIcon and 26 or 4, 0, 0),
                 BackgroundTransparency = 1,
                 Font = Darkcore.Theme.FontRegular,
                 TextColor3 = Darkcore.Theme.TextMuted,
@@ -877,21 +929,20 @@ function Darkcore:CreateWindow(config: {
         }
 
         local titleLabel = tabButton:FindFirstChild("Title")
-        local indicator = tabButton:FindFirstChild("Indicator")
+        local iconLabel = tabButton:FindFirstChild("Icon")
 
         -- Select Tab Animation
         local function activate()
             for _, t in ipairs(Window.Tabs) do
                 t.Page.Visible = false
                 local otherTitle = t.Button:FindFirstChild("Title")
-                local otherInd = t.Button:FindFirstChild("Indicator")
+                local otherIcon = t.Button:FindFirstChild("Icon")
                 Tween(t.Button, 0.2, { BackgroundColor3 = Darkcore.Theme.Sidebar })
                 if otherTitle then
                     Tween(otherTitle, 0.2, { TextColor3 = Darkcore.Theme.TextMuted })
                 end
-                if otherInd then
-                    otherInd.Visible = false
-                    otherInd.Size = UDim2.new(0, 3, 0, 0)
+                if otherIcon and otherIcon.Visible then
+                    Tween(otherIcon, 0.2, { ImageColor3 = Darkcore.Theme.TextMuted })
                 end
             end
 
@@ -901,10 +952,8 @@ function Darkcore:CreateWindow(config: {
             if titleLabel then
                 Tween(titleLabel, 0.2, { TextColor3 = Darkcore.Theme.Text })
             end
-            if indicator then
-                indicator.Visible = true
-                indicator.Size = UDim2.new(0, 3, 0, 0)
-                Tween(indicator, 0.25, { Size = UDim2.new(0, 3, 0, 20) })
+            if iconLabel and iconLabel.Visible then
+                Tween(iconLabel, 0.2, { ImageColor3 = Darkcore.Theme.Accent })
             end
         end
 
@@ -916,6 +965,9 @@ function Darkcore:CreateWindow(config: {
                 if titleLabel then
                     Tween(titleLabel, 0.15, { TextColor3 = Darkcore.Theme.Text })
                 end
+                if iconLabel and iconLabel.Visible then
+                    Tween(iconLabel, 0.15, { ImageColor3 = Darkcore.Theme.Text })
+                end
             end
         end)
 
@@ -924,6 +976,9 @@ function Darkcore:CreateWindow(config: {
                 Tween(tabButton, 0.15, { BackgroundColor3 = Darkcore.Theme.Sidebar })
                 if titleLabel then
                     Tween(titleLabel, 0.15, { TextColor3 = Darkcore.Theme.TextMuted })
+                end
+                if iconLabel and iconLabel.Visible then
+                    Tween(iconLabel, 0.15, { ImageColor3 = Darkcore.Theme.TextMuted })
                 end
             end
         end)
